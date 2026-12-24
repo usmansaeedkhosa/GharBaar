@@ -111,5 +111,3 @@ Relational, fully **structured** data. 13 tables, one per persistent class (`use
 `facility_confirmations`, `reports`, `notifications`). Inheritance is stored as one table per class
 (child primary key = foreign key to `users`). Primary/foreign keys, `UNIQUE`, `CHECK`, `ENUM`, `ON DELETE CASCADE`
 (composition), indexes and transactions (`PersistenceHandler.inTransaction`). Passwords are BCrypt hashes.
-
-See **DEMO_GUIDE.md** for a question-by-question guide for the demo.
