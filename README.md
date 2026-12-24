@@ -1,105 +1,115 @@
 # GharBaar – Real Estate (Rental) Management System
 
-GharBaar helps people find verified rental homes (portions, flats, apartments, hostel rooms) in Islamabad's CDA sectors.
-Agents list properties, the Admin verifies them, and verified past tenants confirm or deny whether the advertised
-facilities were really provided (tenant history).
+CS3004 Software Design and Analysis – final prototype  
+Usman Saeed (25I-0707) · Abdul Rehman Tariq (25I-0715) · CS-3B
 
-| Version | Tech | Where |
-|---|---|---|
-| **Desktop** | Java 21 + **JavaFX**, JDBC, MySQLWorkbench | `desktop/` |
-| **Web (hosted)** | Next.js / TypeScript, MySQLWorkbench | `web/` → https://gharbaar-pk.vercel.app |
-| **Admin portal (sub-domain)** | same web app, admin host only | https://admin-gharbaar-pk.vercel.app |
+GharBaar helps people find **verified** rental homes (portions, flats, apartments, hostel rooms) in Islamabad's CDA sectors.
+Agents list properties, the Admin verifies them, and verified past tenants confirm or deny whether the advertised
+facilities were really provided (**tenant history**).
+
+| | |
+|---|---|
+| Language / UI | Java 21 + **JavaFX 21** (all screens written in Java code) |
+| Database | **MySQL 8** (MySQL Workbench), connected with **JDBC** (`mysql-connector-j`) |
+| Build / IDE | Maven, **Eclipse IDE** (also works in IntelliJ) |
+| Architecture | **3-tier**: presentation → application → persistence |
 
 ---
 
-## 1. Three layers (UI → BL → DB)
+## 1. How to run (Eclipse + MySQL Workbench)
+
+1. **Database:** open MySQL Workbench → *File → Open SQL Script* → `database/gharbaar_mysql.sql` → click ⚡ *Execute*.
+   This creates the `gharbaar` database with 13 tables and demo data. Run it again any time to reset the data.
+2. **Password:** copy `desktop/db.properties.example` to `desktop/db.properties` and write your MySQL root password.
+3. **Eclipse:** *File → Import → Maven → Existing Maven Projects* → choose the `desktop` folder → *Finish*.
+4. Right-click `com.gharbaar.Launcher` → *Run As → Java Application*.
+   (Run `Launcher`, not `App`, otherwise Java says "JavaFX runtime components are missing".)
+
+Command line instead of Eclipse: `cd desktop` then `mvnw.cmd javafx:run`.
+
+### Demo accounts
+
+| Role | Username | Password | Try this |
+|---|---|---|---|
+| Customer | `customer_sara` | `Demo@1234` | search, view details + tenant history, request a visit, report an issue |
+| Tenant (verified) | `tenant_bilal` | `Demo@1234` | open *Cozy furnished flat near Centaurus* → *Review the facilities* (UC-14) |
+| Tenant (pending) | `tenant_hina` | `Demo@1234` | waiting for the Admin in *Verify Tenants* (UC-07) |
+| Agent | `agent_mahmud` | `Demo@1234` | My Listings: add / edit / delete (UC-03, UC-04) |
+| Admin | `admin` | `Admin@1234` | Verify Listings, Verify Tenants, Reported Issues |
+
+---
+
+## 2. Three-tier architecture (one package = one folder = one layer)
 
 ```
 desktop/src/main/java/com/gharbaar/
-├── ui/          UI layer: JavaFX screens (LoginView, MainShell, customer/, agent/, admin/, common/)
-├── bl/          Business Logic layer
-│   ├── domain/      User ← Customer ← Tenant, Agent, Admin, PropertyListing, Facility, ListingDetails,
-│   │                SearchCriteria, VisitRequest, TenancyClaim, FacilityReview, FacilityConfirmation, Report
-│   ├── controller/  AuthController, ListingController, PropertySearchController, VisitController,
-│   │                TenancyController, ReportController, VerificationController, AdminController
-│   ├── service/     Session, PasswordHasher, Notifier/InAppNotifier, FileStorage/DatabaseFileStorage/LocalFileStorage
-│   └── AppContext   wires everything once
-└── db/          DB layer: DBConnection (singleton), BaseRepository + one repository per table group
-
-web/src/
-├── app/         UI pages (React) + app/api/** (thin HTTP adapters that call controllers)
-├── ui/          UI components / screens
-├── bl/          same domain classes, controllers and services as the Java version
-└── db/          DBConnection, BaseRepository, repositories.ts
+├── App.java, Launcher.java          start-up: builds the Facade with MySQL + local file storage
+├── presentation/                    PRESENTATION LAYER  (JavaFX)
+│     View (abstract) + 13 views, one per use case, named as in our sequence diagrams
+│     MainWindow, ListingForm, UiKit
+├── application/                     APPLICATION (BUSINESS) LAYER
+│     GharBaarSystem                 GoF Facade = ":GharBaar Rental Management System" of the SSDs
+│     controller/                    the 7 controllers of the DCD (GRASP Controller)
+│     domain/                        domain classes of the DCD (User, Customer, Agent, Admin, Tenant, ...)
+│     service/                       Session, PasswordHasher, Notifier, FileStorage, SortStrategy
+└── persistence/                     PERSISTENCE (DATA) LAYER
+      PersistenceHandler (abstract) + MySQLPersistenceHandler, DBConnection (Singleton), 6 repositories
 ```
 
-Every section of code starts with a comment banner such as `// [UC-09] Search Properties`,
-`[BL - CONTROLLER]`, `[DB LAYER]`, `[SECTION]` – search for these during the demo.
+Calls only go **down**: `View → GharBaarSystem → Controller → Domain / Repository → PersistenceHandler → MySQL`.
+No view imports a repository or SQL; no domain class imports JDBC.
 
-## 2. Use case → code map
+## 3. Use case → code map
 
-| Use case | Controller method | JavaFX screen | Web page |
+| Use case | View (presentation) | Facade method (= SSD message) | Controller method (= SD / DCD) |
 |---|---|---|---|
-| UC-01 Register (Customer **or** Agent) | `AuthController.register` | `LoginView` (Register tab) | `/login` |
-| UC-02 Login | `AuthController.login` | `LoginView` | `/login`, admin: `/admin/login` |
-| UC-03 Create Property Listing | `ListingController.createListing` | `agent/ListingFormScreen` | `/agent/new` |
-| UC-04 Edit / Delete Listing | `ListingController.updateListing / deleteListing` | `agent/ListingFormScreen`, `MyListingsScreen` | `/agent/[id]/edit` |
-| UC-05 Report Issue | `ReportController.submitReport` | `common/ReportIssueScreen` | `/report` |
-| UC-06 Verify Listing | `VerificationController.approveListing / rejectListing` | `admin/VerifyListingsScreen` | `/admin/listings` |
-| UC-07 Verify Tenant | `VerificationController.approveTenant / rejectTenant` | `admin/VerifyTenantsScreen` | `/admin/tenants` |
-| UC-08 Resolve Report | `ReportController.resolveReport` | `admin/ReportsScreen` | `/admin/reports` |
-| UC-09 Search Properties | `PropertySearchController.search` | `customer/SearchScreen` | `/home` |
-| UC-10 View Property Details | `PropertySearchController.getPropertyDetails` | `customer/PropertyDetailsScreen` | `/property/[id]` |
-| UC-11 View Tenant History | `PropertySearchController.getTenantHistory` | details screen → "View Tenant History" | `/property/[id]` |
-| UC-12 Request Property Visit | `VisitController.requestVisit` | `customer/VisitRequestDialog` | `/property/[id]` → Request Visit |
-| UC-13 Submit Tenancy Claim | `TenancyController.submitClaim` | `customer/TenancyClaimDialog` | `/property/[id]` → I lived here |
-| UC-14 Submit Facility Review | `TenancyController.submitReview` | `customer/FacilityReviewDialog` | `/property/[id]` or `/activity` |
+| UC-01 Register | `RegisterView` | `submitRegistration` | `AuthController.register` |
+| UC-02 Login | `LoginView` | `submitCredentials` | `AuthController.login` |
+| **UC-03 Create Property Listing** | `CreateListingView` | `submitListing` | `ListingController.createListing` |
+| **UC-04 Edit Property Listing** | `MyListingsView` | `openMyListings`, `selectListing`, `saveChanges`, `deleteListing` | `ListingController.getMyListings / getListing / updateListing / deleteListing` |
+| UC-05 Report Issue | `ReportView` | `submitIssue` | `ReportController.submitReport` |
+| UC-06 Verify Listing | `VerifyListingsView` | `openPendingListings`, `approveListing`, `rejectListing` | `VerificationController.getPendingListings / approveListing / rejectListing` |
+| UC-07 Verify Tenant | `VerifyTenantsView` | `openPendingTenants`, `approveTenant`, `rejectTenant` | `VerificationController.getUnverifiedTenants / approveTenant / rejectTenant` |
+| UC-08 Resolve Report | `ReportsView` | `openReportedIssues`, `submitResolution` | `ReportController.getOpenReports / resolveReport` |
+| **UC-09 Search Properties** | `SearchView` | `submitFilters` | `PropertySearchController.search` |
+| UC-10 View Property Details | `PropertyDetailsView` | `selectProperty` | `PropertySearchController.getPropertyDetails` |
+| UC-11 View Tenant History | `PropertyDetailsView` | `selectViewTenantHistory` | `PropertySearchController.getTenantHistory` |
+| UC-12 Request Property Visit | `VisitRequestView` | `submitVisitRequest` | `VisitController.requestVisit` |
+| **UC-13 Submit Tenancy Claim** | `TenancyClaimView` | `submitClaim` | `TenancyController.submitClaim` |
+| **UC-14 Submit Facility Review** | `FacilityReviewView` | `selectSubmitFacilityReview`, `submitReview` | `TenancyController.startFacilityReview / submitReview` |
 
-Admin extras ("administrative actions and tackling fraudulent use"): dashboard, suspend/activate users,
-remove any listing (`AdminController`).
+**Bold** = our 5 highly ranked use cases. UC-10 and UC-11 share one screen, as in our sequence diagrams
+(both use `:PropertyDetailsView`), so 14 use cases → 13 view classes.
 
-## 3. Design patterns
+## 4. Design patterns (search the code for the tag in brackets)
+
+**GoF**
+- `[GoF: Facade]` `GharBaarSystem` – one entry point for all views, **parameterized constructor**
+  `GharBaarSystem(PersistenceHandler handler, FileStorage storage)`.
+- `[GoF: Singleton]` `DBConnection`, `Session`.
+- `[GoF: Strategy]` `SortStrategy` → `RelevanceSort`, `RentLowToHighSort`, `RentHighToLowSort` ("Sort by" box in SearchView);
+  also `Notifier` and `FileStorage`.
+- `[GoF: Template Method]` `PersistenceHandler` (fixed JDBC steps, `getConnection()` hook) and `View` (`getRoot()` / `buildLayout()`).
+- `[GoF: Factory Method]` `UserFactory` creates Customer / Agent / Admin / Tenant from the role.
 
 **GRASP**
-- **Controller** – the 8 `*Controller` classes receive every system event from the UI.
-- **Information Expert** – `PropertyListing.matches / approve / reject / update`, `TenancyClaim.overlapsWith`,
-  `Report.resolve`, `ListingDetails.validate`, `User.verifyPassword`.
-- **Creator** – `Agent.createListing`, `Customer.makeVisitRequest`, `Tenant.submitClaim`, `TenancyClaim.createReview`,
-  `FacilityReview.addConfirmation`, `User.fileReport`, `PropertyListing.addFacility`.
-- **Low Coupling / High Cohesion** – UI only talks to controllers (via `AppContext`); SQL only lives in repositories.
-- **Protected Variations** – `Notifier` and `FileStorage` interfaces (swap `DatabaseFileStorage` ↔ `LocalFileStorage`).
-- **Pure Fabrication** – repositories, `Session`, `PasswordHasher`, `DBConnection`.
+- `[GRASP: Controller]` the 7 `*Controller` classes.
+- `[GRASP: Information Expert]` e.g. `PropertyListing.matches / approve / getTenantHistory`, `TenancyClaim.overlapsWith`, `User.verifyPassword`.
+- `[GRASP: Creator]` `Agent.createListing`, `Customer.makeVisitRequest`, `Tenant.submitClaim`, `TenancyClaim.createReview`, `FacilityReview.addConfirmation`, `PropertyListing.addFacility`, `User.fileReport`.
+- `[GRASP: Low Coupling]` / `[GRASP: High Cohesion]` – see `View`, `GharBaarSystem`, `AuthController`, `ListingController`, `PasswordHasher`, `UserRepository`.
+- `[GRASP: Pure Fabrication]` repositories, `PersistenceHandler`, `DBConnection`, `Session`, `PasswordHasher`.
+- `[GRASP: Protected Variations]` `PersistenceHandler`, `Notifier`, `FileStorage`, `SortStrategy`, `UserFactory`.
 
-**GoF** – Singleton (`DBConnection`, `Session`, `AppContext`), Factory (`UserFactory`),
-Template Method (`FormDialog`, `MasterDetailScreen`, `BaseRepository`), Strategy (`FileStorage`, `Notifier`).
+**OOP** – `[OOP: Abstraction]` `User`, `View`, `PersistenceHandler`; `[OOP: Inheritance]` Customer/Agent/Admin/Tenant extend User;
+`[OOP: Polymorphism]` `getRole()` / `getHomeView()`; `[OOP: Encapsulation]` private fields + getters.
+**UML relations** – `[UML: Composition]`, `[UML: Aggregation]`, `[UML: Association]`.
 
-**OOP** – abstract `User` with polymorphic `getRole()` / `getHomeView()`; `Tenant extends Customer`;
-private fields with getters; abstract `Screen`, `FormDialog`, `BaseRepository`.
+## 5. Database (MySQL)
 
-## 4. Database tables
+Relational, fully **structured** data. 13 tables, one per persistent class (`users`, `customers`, `agents`, `admins`,
+`tenants`, `property_listings`, `facilities`, `visit_requests`, `tenancy_claims`, `facility_reviews`,
+`facility_confirmations`, `reports`, `notifications`). Inheritance is stored as one table per class
+(child primary key = foreign key to `users`). Primary/foreign keys, `UNIQUE`, `CHECK`, `ENUM`, `ON DELETE CASCADE`
+(composition), indexes and transactions (`PersistenceHandler.inTransaction`). Passwords are BCrypt hashes.
 
-`users`, `property_listings`, `listing_photos`, `facilities`, `listing_deletions`, `visit_requests`, `tenancy_claims`,
-`facility_reviews`, `facility_confirmations`, `reports`, `notifications`, `stored_files` (see `database/schema.sql`).
-All values from the user are validated in the domain/controllers; all SQL errors are wrapped in `DataAccessException`.
-
-## 5. Running
-
-### Desktop (JavaFX)
-1. Copy `desktop/db.properties.example` to `desktop/db.properties` and fill in the MySQLWorkbench connection.
-2. `cd desktop` then `mvnw javafx:run`  (Windows: `mvnw.cmd javafx:run`)
-   – or import `desktop` into Eclipse as a Maven project and run `com.gharbaar.Launcher`.
-
-### Web
-1. `cd web`, `npm install`, create `.env.local` (see `.env.example`, or `vercel env pull`).
-2. `npm run db:init` (creates tables + demo data), then `npm run dev`.
-3. Main site: http://localhost:3000 · Admin portal: http://admin.localhost:3000
-
-### Demo accounts
-| Role | Username | Password |
-|---|---|---|
-| Customer | `customer_sara` | `Demo@1234` |
-| Customer (verified tenant) | `tenant_bilal` | `Demo@1234` |
-| Agent | `agent_mahmud` | `Demo@1234` |
-| Admin | `admin` | set by `ADMIN_PASSWORD` (not in the repo) |
-
-`npm run db:reset` wipes the database and restores this demo data.
+See **DEMO_GUIDE.md** for a question-by-question guide for the demo.

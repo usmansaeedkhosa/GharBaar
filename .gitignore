@@ -1,0 +1,25 @@
+# secrets - never commit
+.env
+.env.*
+**/db.properties
+ADMIN_CREDENTIALS.local.txt
+
+# build output
+desktop/target/
+.claude/
+
+# files uploaded while using the app (keep the sample proof documents)
+desktop/uploads/*
+!desktop/uploads/sample-proof/
+
+# IDE (Eclipse / IntelliJ / VS Code)
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+*.iml
+.DS_Store
+
+# local download
+GharBaar.zip

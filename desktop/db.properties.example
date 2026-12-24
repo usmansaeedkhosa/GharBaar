@@ -1,0 +1,6 @@
+# GharBaar - MySQL connection (copy this file to db.properties and put your password)
+# 1) Open MySQL Workbench, run database/gharbaar_mysql.sql  (creates the "gharbaar" database)
+# 2) Fill in the password you chose for the MySQL root user while installing MySQL
+db.url=jdbc:mysql://localhost:3306/gharbaar
+db.user=root
+db.password=YOUR_MYSQL_ROOT_PASSWORD
