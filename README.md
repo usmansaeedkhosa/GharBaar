@@ -13,6 +13,8 @@ facilities were really provided (**tenant history**).
 | Database | **MySQL 8** (MySQL Workbench), connected with **JDBC** (`mysql-connector-j`) |
 | Build / IDE | Maven, **Eclipse IDE** (also works in IntelliJ) |
 | Architecture | **3-tier**: presentation → application → persistence |
+| Web version (live) | Next.js + TypeScript, hosted on Vercel: https://gharbaar-pk.vercel.app |
+| Web admin portal (live) | https://admin-gharbaar-pk.vercel.app |
 
 ---
 
