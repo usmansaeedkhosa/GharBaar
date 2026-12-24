@@ -7,10 +7,8 @@ facilities were really provided (tenant history).
 | Version | Tech | Where |
 |---|---|---|
 | **Desktop** | Java 21 + **JavaFX**, JDBC, MySQLWorkbench | `desktop/` |
-| **Web (hosted)** | Next.js / TypeScript, PostgreSQL | `web/` → https://gharbaar-pk.vercel.app |
+| **Web (hosted)** | Next.js / TypeScript, MySQLWorkbench | `web/` → https://gharbaar-pk.vercel.app |
 | **Admin portal (sub-domain)** | same web app, admin host only | https://admin-gharbaar-pk.vercel.app |
-
-Both versions use the **same database** (`database/schema.sql`), so data created in one shows up in the other.
 
 ---
 
