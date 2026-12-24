@@ -6,7 +6,6 @@ ADMIN_CREDENTIALS.local.txt
 
 # build output
 desktop/target/
-.claude/
 
 # files uploaded while using the app (keep the sample proof documents)
 desktop/uploads/*
